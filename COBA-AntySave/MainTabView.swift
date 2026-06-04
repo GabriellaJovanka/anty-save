@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainTabView: View {
     @Binding var isLoggedIn: Bool
+    @StateObject private var transactionStore = TransactionStore()
     @State private var selectedTab = 0
     @State private var showSettings = false
     @State private var showAddTransaction = false
@@ -15,7 +16,7 @@ struct MainTabView: View {
                 StatsView()
                     .tag(1)
 
-                HistoryView()
+                HistoryView(transactionStore: transactionStore)
                     .tag(2)
             }
             .tabViewStyle(DefaultTabViewStyle())
@@ -23,11 +24,12 @@ struct MainTabView: View {
             // Custom Tab Bar
             CustomTabBar(selectedTab: $selectedTab)
         }
+        .environmentObject(transactionStore)
         .sheet(isPresented: $showSettings) {
             SettingsView(isLoggedIn: $isLoggedIn)
         }
         .sheet(isPresented: $showAddTransaction) {
-            AddTransactionView()
+            AddTransactionView(transactionStore: transactionStore)
         }
         .ignoresSafeArea(edges: .bottom)
     }

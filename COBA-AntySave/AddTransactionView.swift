@@ -2,16 +2,45 @@ import SwiftUI
 
 struct AddTransactionView: View {
     @Environment(\.dismiss) var dismiss
+    @ObservedObject var transactionStore: TransactionStore
+
     @State private var selectedType = 1  // 0 = Pengeluaran, 1 = Pemasukan
-    @State private var amount = "Rp 8.000.000"
+    @State private var amount = "8000000"
     @State private var category = "Gaji"
     @State private var wallet = "BCA Utama"
-    @State private var tanggal = "11 Februari 2026"
+    @State private var tanggal = Date()
     @State private var catatan = ""
 
+    @State private var showDatePicker = false
+    @State private var showKategoriPicker = false
+    @State private var showWalletPicker = false
+
     // Pengeluaran defaults
-    private let pengeluaranData = (amount: "Rp 25.000", category: "Makanan", wallet: "Cash")
-    private let pemasukanData   = (amount: "Rp 8.000.000", category: "Gaji", wallet: "BCA Utama")
+    private let pengeluaranData = (amount: "25000", category: "Makanan", wallet: "Cash")
+    private let pemasukanData   = (amount: "8000000", category: "Gaji", wallet: "BCA Utama")
+
+    private let kategoriOptions = ["Makanan", "Transportasi", "Belanja", "Hiburan", "Kesehatan", "Pendidikan", "Gaji", "Bonus", "Investasi", "Lainnya"]
+    private let walletOptions = ["BCA Utama", "BCA Lain", "Cash", "E-Wallet"]
+
+    private var formattedTanggal: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "d MMMM yyyy"
+        return formatter.string(from: tanggal)
+    }
+
+    private func saveTransaction() {
+        let parsedAmount = Double(amount.replacingOccurrences(of: ".", with: "")) ?? 0
+        let newTx = AppTransaction(
+            type: selectedType == 0 ? .expense : .income,
+            amount: parsedAmount,
+            category: category,
+            wallet: wallet,
+            date: tanggal,
+            note: catatan
+        )
+        transactionStore.transactions.insert(newTx, at: 0)
+        dismiss()
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,7 +57,6 @@ struct AddTransactionView: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(.textPrimary)
                 Spacer()
-                // Spacer for symmetry
                 Color.clear.frame(width: 24, height: 24)
             }
             .padding(.horizontal, 20)
@@ -63,9 +91,10 @@ struct AddTransactionView: View {
                     // MARK: Nominal
                     VStack(alignment: .leading, spacing: 10) {
                         SectionLabel(text: "NOMINAL")
-                        Text(amount)
+                        TextField("Rp 0", text: $amount)
                             .font(.system(size: 28, weight: .bold))
                             .foregroundColor(.textPrimary)
+                            .keyboardType(.numberPad)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 18)
@@ -84,30 +113,61 @@ struct AddTransactionView: View {
                         SectionLabel(text: "RINCIAN")
 
                         VStack(spacing: 0) {
-                            RincianRow(
+
+                            // Kategori
+                            EditableRincianRow(
                                 icon: "bag.fill",
                                 title: "Kategori",
-                                value: category
+                                value: category,
+                                showChevron: true
                             )
+                            .onTapGesture { showKategoriPicker = true }
+
                             Divider().padding(.leading, 48)
-                            RincianRow(
+
+                            // Wallet
+                            EditableRincianRow(
                                 icon: "dollarsign.square.fill",
                                 title: "Wallet",
-                                value: wallet
+                                value: wallet,
+                                showChevron: true
                             )
+                            .onTapGesture { showWalletPicker = true }
+
                             Divider().padding(.leading, 48)
-                            RincianRow(
+
+                            // Tanggal
+                            EditableRincianRow(
                                 icon: "calendar",
                                 title: "Tanggal",
-                                value: tanggal
+                                value: formattedTanggal,
+                                showChevron: true
                             )
+                            .onTapGesture { showDatePicker = true }
+
                             Divider().padding(.leading, 48)
-                            RincianRow(
-                                icon: "doc.fill",
-                                title: "Catatan(Opsional)",
-                                value: catatan.isEmpty ? "Tulis Catatan..." : catatan,
-                                isPlaceholder: catatan.isEmpty
-                            )
+
+                            // Catatan
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "doc.fill")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(.textPrimary)
+                                        .frame(width: 24)
+
+                                    Text("Catatan (Opsional)")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundColor(.textPrimary)
+                                }
+
+                                TextField("Tulis Catatan...", text: $catatan, axis: .vertical)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(.labelGray)
+                                    .lineLimit(3...6)
+                                    .padding(.leading, 38)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
                         }
                         .background(Color.white)
                         .cornerRadius(16)
@@ -126,7 +186,7 @@ struct AddTransactionView: View {
             // MARK: Simpan Button
             VStack {
                 GradientButton(title: "Simpan Transaksi") {
-                    dismiss()
+                    saveTransaction()
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -135,6 +195,18 @@ struct AddTransactionView: View {
             .background(Color.white)
         }
         .background(Color.white.ignoresSafeArea())
+        .sheet(isPresented: $showDatePicker) {
+            DatePickerSheet(selectedDate: $tanggal, isPresented: $showDatePicker)
+                .presentationDetents([.height(340)])
+        }
+        .sheet(isPresented: $showKategoriPicker) {
+            PickerSheet(title: "Pilih Kategori", options: kategoriOptions, selectedOption: $category, isPresented: $showKategoriPicker)
+                .presentationDetents([.height(400)])
+        }
+        .sheet(isPresented: $showWalletPicker) {
+            PickerSheet(title: "Pilih Wallet", options: walletOptions, selectedOption: $wallet, isPresented: $showWalletPicker)
+                .presentationDetents([.height(320)])
+        }
         .onAppear {
             if selectedType == 1 {
                 amount   = pemasukanData.amount
@@ -144,6 +216,89 @@ struct AddTransactionView: View {
                 amount   = pengeluaranData.amount
                 category = pengeluaranData.category
                 wallet   = pengeluaranData.wallet
+            }
+        }
+    }
+}
+
+// MARK: - Date Picker Sheet
+struct DatePickerSheet: View {
+    @Binding var selectedDate: Date
+    @Binding var isPresented: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                DatePicker(
+                    "Pilih Tanggal",
+                    selection: $selectedDate,
+                    displayedComponents: [.date]
+                )
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding(.horizontal, 8)
+
+                Button("Terapkan") {
+                    isPresented = false
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(Color.accentColor)
+                .cornerRadius(10)
+                .padding(.horizontal, 20)
+            }
+            .padding(.vertical, 20)
+            .navigationTitle("Pilih Tanggal")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Selesai") {
+                        isPresented = false
+                    }
+                    .foregroundColor(.accentColor)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Picker Sheet
+struct PickerSheet<T: Hashable>: View {
+    let title: String
+    let options: [T]
+    @Binding var selectedOption: T
+    @Binding var isPresented: Bool
+
+    var body: some View {
+        NavigationStack {
+            List(options, id: \.self) { option in
+                Button {
+                    selectedOption = option
+                    isPresented = false
+                } label: {
+                    HStack {
+                        Text(String(describing: option))
+                            .foregroundColor(.textPrimary)
+                        Spacer()
+                        if option == selectedOption {
+                            Image(systemName: "checkmark")
+                                .foregroundColor(.accentColor)
+                        }
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Selesai") {
+                        isPresented = false
+                    }
+                    .foregroundColor(.accentColor)
+                }
             }
         }
     }
@@ -174,12 +329,12 @@ struct TypeButton: View {
     }
 }
 
-// MARK: - Rincian Row
-struct RincianRow: View {
+// MARK: - Editable Rincian Row
+struct EditableRincianRow: View {
     var icon: String
     var title: String
     var value: String
-    var isPlaceholder: Bool = false
+    var showChevron: Bool = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -194,14 +349,16 @@ struct RincianRow: View {
                     .foregroundColor(.textPrimary)
                 Text(value)
                     .font(.system(size: 13))
-                    .foregroundColor(isPlaceholder ? .labelGray : .labelGray)
+                    .foregroundColor(.labelGray)
             }
 
             Spacer()
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 14))
-                .foregroundColor(Color(.systemGray3))
+            if showChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14))
+                    .foregroundColor(Color(.systemGray3))
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -209,5 +366,5 @@ struct RincianRow: View {
 }
 
 #Preview {
-    AddTransactionView()
+    AddTransactionView(transactionStore: TransactionStore())
 }

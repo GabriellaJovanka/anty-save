@@ -1,7 +1,8 @@
-import Foundation
+import SwiftUI
+import Combine
 
 // MARK: - Transaction
-struct Transaction: Identifiable {
+struct AppTransaction: Identifiable {
     let id = UUID()
     var type: TransactionType
     var amount: Double
@@ -10,7 +11,12 @@ struct Transaction: Identifiable {
     var date: Date
     var note: String
 
-    enum TransactionType { case income, expense }
+    enum TransactionType: String { case income, expense }
+}
+
+// MARK: - Transaction Store (Shared State)
+class TransactionStore: ObservableObject {
+    @Published var transactions: [AppTransaction] = AppTransaction.samples
 }
 
 // MARK: - Wallet
@@ -38,13 +44,13 @@ struct MonthlyTrend: Identifiable {
 }
 
 // MARK: - Sample Data
-extension Transaction {
-    static let samples: [Transaction] = [
-        Transaction(type: .expense, amount: 25000,  category: "Makanan",   wallet: "Dompet",    date: Date(), note: "Lunch"),
-        Transaction(type: .expense, amount: 30000,  category: "Makanan",   wallet: "Cash",      date: Date(), note: "Kopi Pagi"),
-        Transaction(type: .expense, amount: 25000,  category: "Transport", wallet: "Transport", date: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, note: "Bensin"),
-        Transaction(type: .expense, amount: 30000,  category: "Makanan",   wallet: "Makanan",   date: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, note: "Kopi"),
-        Transaction(type: .income,  amount: 87500000, category: "Gaji",    wallet: "BCA Utama", date: Calendar.current.date(byAdding: .day, value: -5, to: Date())!, note: "Gaji Bulanan Januari"),
+extension AppTransaction {
+    static let samples: [AppTransaction] = [
+        AppTransaction(type: .expense, amount: 25000,  category: "Makanan",   wallet: "Dompet",    date: Date(), note: "Lunch"),
+        AppTransaction(type: .expense, amount: 30000,  category: "Makanan",   wallet: "Cash",      date: Date(), note: "Kopi Pagi"),
+        AppTransaction(type: .expense, amount: 25000,  category: "Transport", wallet: "Transport", date: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, note: "Bensin"),
+        AppTransaction(type: .expense, amount: 30000,  category: "Makanan",   wallet: "Makanan",   date: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, note: "Kopi"),
+        AppTransaction(type: .income,  amount: 87500000, category: "Gaji",    wallet: "BCA Utama", date: Calendar.current.date(byAdding: .day, value: -5, to: Date())!, note: "Gaji Bulanan Januari"),
     ]
 }
 

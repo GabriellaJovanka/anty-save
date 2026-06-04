@@ -40,13 +40,21 @@ struct NotifikasiView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            navBar
             filterBar
             notifList
         }
         .background(Color(.systemGroupedBackground))
         .ignoresSafeArea(edges: .bottom)
         .overlay { monthPickerOverlay }
+        .navigationTitle("Notifikasi")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Tandai Semua", action: markAllAsRead)
+                    .font(.system(size: 15))
+                    .foregroundColor(.accentColor)
+            }
+        }
     }
 
     private var monthPickerOverlay: some View {
@@ -88,38 +96,6 @@ struct NotifikasiView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: showMonthPicker)
-    }
-
-    // MARK: - Navigation Bar
-
-    private var navBar: some View {
-        HStack {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.primary)
-                    .frame(width: 30, height: 30)
-                    .background(Color(.systemGray5))
-                    .clipShape(Circle())
-            }
-
-            Spacer()
-
-            Text("Notifikasi")
-                .font(.system(size: 17, weight: .semibold))
-
-            Spacer()
-
-            Button("Tandai Semua", action: markAllAsRead)
-                .font(.system(size: 15))
-                .foregroundColor(.accentColor)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .background(Color(.systemBackground))
-        .overlay(alignment: .bottom) { Divider() }
     }
 
     // MARK: - Filter Bar
